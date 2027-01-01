@@ -69,6 +69,7 @@ test("every booking route answers 401 when signed out", async () => {
     ["POST", ""],
     ["GET", "/mine"],
     ["GET", "/requests"],
+    ["GET", `/${id}/invoice`],
     ["PATCH", `/${id}/confirm`],
     ["PATCH", `/${id}/decline`],
     ["PATCH", `/${id}/cancel`],
@@ -223,7 +224,10 @@ test("only its creator can cancel a booking, pending or confirmed", async () => 
   const pending = await request(creator, studio.id);
   await expectError(await answer(other, pending.id, "cancel"), 404, /doesn't exist/);
   await expectError(await answer(host, pending.id, "cancel"), 404, /doesn't exist/);
-  assert.equal((await (await answer(creator, pending.id, "cancel")).json()).booking.status, "cancelled");
+  assert.equal(
+    (await (await answer(creator, pending.id, "cancel")).json()).booking.status,
+    "cancelled",
+  );
   await expectError(await answer(host, pending.id, "confirm"), 409, /was cancelled/);
 
   const confirmed = await request(creator, studio.id);
@@ -240,10 +244,12 @@ test("bookings in the past are expired or completed, and can't be changed", asyn
     await request(creator, studio.id, { startMin: hour(14) }),
   ];
   await answer(host, confirmed.id, "confirm");
-  await app.db.collection("bookings").updateMany(
-    { _id: { $in: [new ObjectId(pending.id), new ObjectId(confirmed.id)] } },
-    { $set: { date: days(-1) } },
-  );
+  await app.db
+    .collection("bookings")
+    .updateMany(
+      { _id: { $in: [new ObjectId(pending.id), new ObjectId(confirmed.id)] } },
+      { $set: { date: days(-1) } },
+    );
   assert.equal(await statusOf(pending.id), "expired");
   assert.equal(await statusOf(confirmed.id), "completed");
   await expectError(await answer(host, pending.id, "confirm"), 409, /has passed/);
@@ -311,7 +317,9 @@ test("two overlapping confirmations at the same moment: one works, the other get
 
 test("many confirmations of one time at once still leave only one", async () => {
   const studio = await addStudio(host);
-  const people = await Promise.all(["Ana", "Ben", "Chi", "Dev"].map((n) => app.person(`${n} Queue`)));
+  const people = await Promise.all(
+    ["Ana", "Ben", "Chi", "Dev"].map((n) => app.person(`${n} Queue`)),
+  );
   const requests = await Promise.all(people.map((who) => request(who, studio.id)));
   const answers = await Promise.all(requests.map((r) => answer(host, r.id, "confirm")));
   assert.deepEqual(answers.map((res) => res.status).sort(), [200, 409, 409, 409]);
@@ -324,7 +332,10 @@ test("two different hosts can confirm at the same moment", async () => {
     answer(host, first.id, "confirm"),
     answer(other, second.id, "confirm"),
   ]);
-  assert.deepEqual(answers.map((res) => res.status), [200, 200]);
+  assert.deepEqual(
+    answers.map((res) => res.status),
+    [200, 200],
+  );
 });
 
 test("deleting a studio can't race with a new request or a confirmation", async () => {
@@ -366,4 +377,59 @@ test("one person can't send endless requests", async () => {
   }
   assert.ok(statuses.slice(0, 30).every((status) => status === 400));
   assert.equal(statuses[30], 429);
+});
+
+test("the creator and the host can download the invoice of a confirmed booking", async () => {
+  const studio = await addStudio(host, { name: "Łódź Hall ব্লক ৫", hourlyRate: 45 });
+  const booking = await request(creator, studio.id, { date: days(3) });
+  const path = `/api/bookings/${booking.id}/invoice`;
+  await expectError(await creator.get(path), 409, /Only confirmed bookings/);
+
+  assert.equal((await answer(host, booking.id, "confirm")).status, 200);
+  for (const who of [creator, host]) {
+    const res = await who.get(path);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "application/pdf");
+    assert.equal(
+      res.headers.get("content-disposition"),
+      `attachment; filename="StudioSpace-${booking.reference}.pdf"`,
+    );
+    // Nobody else on the way may keep a copy.
+    assert.equal(res.headers.get("cache-control"), "private, no-store");
+    const pdf = Buffer.from(await res.arrayBuffer()).toString("latin1");
+    assert.match(pdf, /^%PDF-/);
+    assert.match(pdf, /%%EOF\s*$/);
+  }
+});
+
+test("nobody else gets an invoice, and a cancelled booking has none", async () => {
+  const studio = await addStudio(host);
+  const booking = await request(creator, studio.id, { date: days(4) });
+  const path = `/api/bookings/${booking.id}/invoice`;
+  await answer(host, booking.id, "confirm");
+  // The same answer as for a booking that doesn't exist.
+  await expectError(await other.get(path), 404, /doesn't exist/);
+  await expectError(
+    await other.get(`/api/bookings/${new ObjectId()}/invoice`),
+    404,
+    /doesn't exist/,
+  );
+  await expectError(await other.get("/api/bookings/nonsense/invoice"), 404, /doesn't exist/);
+
+  await answer(creator, booking.id, "cancel");
+  await expectError(await creator.get(path), 409, /Only confirmed bookings/);
+});
+
+test("invoices keep working when the studio is gone or names use unusual letters", async () => {
+  const { makeInvoice } = await import("../src/invoice.js");
+  const { bookings } = await import("../src/collections.js");
+  const any = await bookings.findOne({ status: "confirmed" });
+  const strange = {
+    ...any!,
+    creatorName: "আমারা 🎉 محمد \u200d\u0301",
+    studioName: "x".repeat(300),
+  };
+  const pdf = await makeInvoice(strange, { hostName: null, hostEmail: null, address: null });
+  assert.ok(pdf.length > 5000);
+  assert.equal(pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length, 1);
 });
