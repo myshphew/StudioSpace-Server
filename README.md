@@ -54,12 +54,14 @@ The seed refuses to run on the live site. It also refuses an online database, un
 
 **Turn on Google login:** create a login client in the Google Cloud console, add `http://localhost:3000/api/auth/callback/google` as a redirect address, and fill in both `GOOGLE_` settings. The live site needs its own redirect address too.
 
+**Turn on photo upload:** get a free key at [api.imgbb.com](https://api.imgbb.com) and fill in `IMGBB_API_KEY`. Without it, the site says upload is off and people can still add photos by link.
+
 ## What works now
 
 | Address | Who | What it does |
 | --- | --- | --- |
 | `GET /api/health` | Everyone | Says whether the database is reachable |
-| `GET /api/settings` | Everyone | Says which optional parts are on, such as Google login |
+| `GET /api/settings` | Everyone | Says which optional parts are on, such as Google login and photo upload |
 | `/api/auth/*` | Everyone | Register, log in, log out, edit your profile. Run by Better Auth |
 | `GET /api/me` | Signed in | Returns the signed-in user. An example of a private route |
 | `POST /api/test-login` | Everyone | Logs in to the test account. Off when `TEST_LOGIN_PASSWORD` is empty |
@@ -68,8 +70,9 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `GET /api/studios/mine` | Signed in | Your own studios |
 | `POST /api/studios` | Signed in | Adds a studio |
 | `PATCH`, `DELETE /api/studios/:id` | Owner | Changes or deletes it. Deleting is blocked while there are upcoming confirmed bookings |
+| `POST /api/uploads` | Signed in | Saves a photo at imgbb. Send the JPG, PNG or WebP itself, up to 4 MB |
 
-Bookings, favourites and photo upload aren't built yet.
+Bookings and favourites aren't built yet.
 
 ## Where things are
 
@@ -80,6 +83,7 @@ Bookings, favourites and photo upload aren't built yet.
 | `src/auth.ts` | Login and cookies |
 | `src/account-rules.ts` | The rules for passwords, names, bios and profile photos |
 | `src/images.ts` | The websites photos may come from |
+| `src/uploads.ts` | Photo upload |
 | `src/studios.ts` | The studio routes |
 | `src/studio-rules.ts` | What a studio may contain, and the search options |
 | `src/schedule.ts` | Opening hours and free times, in Dhaka time |

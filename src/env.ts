@@ -19,6 +19,7 @@ const schema = z
       .refine((url) => !url.endsWith("/"), "must not end with a slash"),
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
+    IMGBB_API_KEY: optional,
     TEST_LOGIN_PASSWORD: optional.pipe(password.optional()),
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {

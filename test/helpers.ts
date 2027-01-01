@@ -26,6 +26,7 @@ export async function startServer(settings: Headers = {}) {
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
     TEST_LOGIN_PASSWORD: "",
+    IMGBB_API_KEY: "",
     ...settings,
   });
 
