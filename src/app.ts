@@ -5,6 +5,7 @@ import { auth, googleLogin } from "./auth.js";
 import { bookingsRouter } from "./bookings.js";
 import { db } from "./db.js";
 import { handleError, notFound } from "./errors.js";
+import { favoritesRouter } from "./favorites.js";
 import { requireOwnSite, requireUser } from "./require-user.js";
 import { studiosRouter } from "./studios.js";
 import { logInToTestAccount, testLogin } from "./test-login.js";
@@ -42,6 +43,7 @@ export function createApp() {
 
   app.use("/api/studios", studiosRouter);
   app.use("/api/bookings", bookingsRouter);
+  app.use("/api/favorites", favoritesRouter);
   app.use("/api/uploads", uploadsRouter);
 
   app.use(notFound);

@@ -77,6 +77,8 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `GET /api/bookings/requests` | Signed in | Bookings of your studios |
 | `PATCH /api/bookings/:id/confirm` or `/decline` | Host | Answers a request |
 | `PATCH /api/bookings/:id/cancel` | Creator | Cancels a booking that hasn't started |
+| `GET /api/favorites` | Signed in | Your saved studios |
+| `PUT` or `DELETE /api/favorites/:id` | Signed in | Saves a studio, or removes it from your list |
 
 Favourites aren't built yet.
 
