@@ -76,6 +76,7 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `/api/auth/*` | Everyone | Register, log in, log out, edit your profile. Run by Better Auth |
 | `GET /api/me` | Signed in | Returns the signed-in user. An example of a private route |
 | `POST /api/test-login` | Everyone | Logs in to the test account. Off when `TEST_LOGIN_PASSWORD` is empty |
+| `GET /api/lists` | Everyone | The categories, amenities and search tags, from the database |
 | `GET /api/studios` | Everyone | Active studios. Accepts `search`, `location`, `category`, `maxPrice`, `minCapacity`, `minRating`, `amenities`, `date`, `sort`, `limit` and `page` |
 | `GET /api/studios/:id` | Everyone | One studio with its host and reviews. Drafts and archived studios are only for their owner |
 | `GET /api/studios/mine` | Signed in | Your own studios |
@@ -97,6 +98,15 @@ The seed refuses to run on the live site. It also refuses an online database, un
 
 Messages and newsletter addresses are saved in the `messages` and `subscribers` collections. Read them in MongoDB Atlas or Compass; there is no page for it.
 
+**Categories and amenities are in the database too.** The server adds a starting set when it first runs on an empty database, and never touches them again. To change them, edit these collections in MongoDB Atlas or Compass. The site follows after a reload.
+
+| Collection | One document is |
+| --- | --- |
+| `categories` | `_id` is the short name for web addresses, with small letters, numbers and dashes only, such as `podcast`. It can't be changed later. Then `label`, `blurb`, `image`, `imageAlt`, `equipment` (suggestions for hosts), `samplePhotos` and `position` (its place in the list) |
+| `amenities` | `_id` is the name people see, and `position` its place in the list |
+
+Photos must come from the websites in `src/images.ts`. Before removing a category, move its studios to another one.
+
 **How double bookings are stopped.** Every change to a studio's bookings first updates the studio's own record, all inside one database transaction. MongoDB runs such changes in turn, so two people can't both pass the same check. The tests confirm overlapping requests at the same moment to prove it.
 
 ## Where things are
@@ -109,6 +119,8 @@ Messages and newsletter addresses are saved in the `messages` and `subscribers` 
 | `src/account-rules.ts` | The rules for passwords, names, bios and profile photos |
 | `src/images.ts` | The websites photos may come from |
 | `src/uploads.ts` | Photo upload |
+| `src/lists.ts` | Categories, amenities and search tags |
+| `src/starting-lists.ts` | What those lists start with in a new database |
 | `src/studios.ts` | The studio routes |
 | `src/studio-rules.ts` | What a studio may contain, and the search options |
 | `src/bookings.ts` | The booking routes and the double-booking check |
