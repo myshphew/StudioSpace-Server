@@ -1,6 +1,6 @@
 # StudioSpace server
 
-The server for StudioSpace: accounts and studios today, bookings next. It uses Express, MongoDB, Better Auth and TypeScript.
+The server for StudioSpace: accounts, studios, photos, bookings, saved studios and messages. It uses Express, MongoDB, Better Auth and TypeScript.
 
 The website is a separate project, in the `client` folder next to this one. Its `product.md` and `security.md` describe what this server must do.
 
@@ -42,7 +42,7 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `npm run db` | Starts the local database |
 | `npm run dev` | Starts the server and restarts it when you save a file |
 | `npm run seed` | Adds the sample data and the test login. Safe to run again |
-| `npm test` | Tests logins, permissions and studios, using a separate throwaway database |
+| `npm test` | Tests every route, using a separate throwaway database |
 | `npm run typecheck` | Looks for type errors |
 | `npm run build`, then `npm start` | Builds and runs the live version |
 
@@ -79,8 +79,11 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `PATCH /api/bookings/:id/cancel` | Creator | Cancels a booking that hasn't started |
 | `GET /api/favorites` | Signed in | Your saved studios |
 | `PUT` or `DELETE /api/favorites/:id` | Signed in | Saves a studio, or removes it from your list |
+| `POST /api/contact` | Everyone | Saves a message from the contact form |
+| `POST /api/newsletter` | Everyone | Saves an email address for the newsletter |
+| `GET /api/my-address` | Everyone | Shows visitors their own address. Used to check `TRUST_PROXY` |
 
-Favourites aren't built yet.
+Messages and newsletter addresses are saved in the `messages` and `subscribers` collections. Read them in MongoDB Atlas or Compass; there is no page for it.
 
 **How double bookings are stopped.** Every change to a studio's bookings first updates the studio's own record, all inside one database transaction. MongoDB runs such changes in turn, so two people can't both pass the same check. The tests confirm overlapping requests at the same moment to prove it.
 
@@ -98,6 +101,9 @@ Favourites aren't built yet.
 | `src/studio-rules.ts` | What a studio may contain, and the search options |
 | `src/bookings.ts` | The booking routes and the double-booking check |
 | `src/booking-rules.ts` | What a request may contain, and when a booking counts as expired or completed |
+| `src/favorites.ts` | Saved studios |
+| `src/messages.ts` | The contact and newsletter forms |
+| `src/limits.ts` | Request limits |
 | `src/schedule.ts` | Opening hours and free times, in Dhaka time |
 | `src/collections.ts` | What is saved in each collection, and its indexes |
 | `src/validate.ts` | Checks what people send |
@@ -107,6 +113,21 @@ Favourites aren't built yet.
 | `src/env.ts` | Checks the settings |
 | `server.js` | Starts the built server on Vercel. Not used anywhere else |
 
-## Before going live
+## Request limits
 
-Better Auth limits repeated login attempts by visitor address. Behind Vercel and a server host, set its `ipAddress` options first, or all visitors may be counted as one. See "Limits and headers" in the client's `security.md`.
+Counted in the database, so they also hold when the host runs several copies of the server. Too many requests answer `429` with the time to wait.
+
+| What | Limit |
+| --- | --- |
+| Login | 3 in 10 seconds per visitor, and 20 in 15 minutes per account |
+| Register | 10 in 10 minutes per visitor |
+| Test login | 30 an hour per visitor |
+| Booking requests | 30 an hour per person |
+| New studios, photo uploads | 60 an hour each, per person |
+| Contact form | 5 an hour per visitor |
+| Newsletter | 10 an hour per visitor |
+| Contact and newsletter together from everyone | 500 a day each |
+
+The per-visitor limits for login and register only run on the live site, where `NODE_ENV` is `production`.
+
+**Set `TRUST_PROXY` on the live site.** A request passes through the website's host and the server's host first. Without the right number, all visitors count as one person. Start with `1` and open `/api/my-address` on the live website. It should show the same address as a "what is my IP" page. If it doesn't, add one and try again. Use the lowest number that works, because a higher one lets people fake their address.
