@@ -1,5 +1,7 @@
-/** The fixed lists people can choose from. The client has the same ones in src/lib/types.ts. */
-export const CATEGORIES = ["photography", "film", "podcast", "music", "art"] as const;
+/**
+ * Choices the code itself depends on. The client has the same ones in src/lib/types.ts.
+ * Categories and amenities are in the database instead, see lists.ts.
+ */
 export const STUDIO_STATUSES = ["draft", "active", "paused", "archived"] as const;
 export const CANCELLATION_POLICIES = ["flexible", "moderate", "strict"] as const;
 const BOOKING_STATUSES = ["pending", "confirmed", "declined", "cancelled"] as const;
