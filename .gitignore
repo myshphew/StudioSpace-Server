@@ -1,0 +1,10 @@
+node_modules
+dist
+# local development database
+.data
+# secrets: only the example file is shared
+.env*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+npm-debug.log*
