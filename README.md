@@ -2,7 +2,8 @@
 
 The server for StudioSpace: accounts, studios, photos, bookings, saved studios and messages. It uses Express, MongoDB, Better Auth and TypeScript.
 
-- **Live server:** not online yet. Add the link here.
+- **Live server:** https://studiospace-server-myshphew.vercel.app. To check it, open [/api/health](https://studiospace-server-myshphew.vercel.app/api/health)
+- **Live site:** https://studiospace-myshphew.vercel.app
 - **Website:** [StudioSpace-Client](https://github.com/myshphew/StudioSpace-Client), a separate project. Its `product.md` and `security.md` describe what this server must do
 
 ## Features
