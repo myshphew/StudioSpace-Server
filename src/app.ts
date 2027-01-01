@@ -7,6 +7,7 @@ import { handleError, notFound } from "./errors.js";
 import { requireOwnSite, requireUser } from "./require-user.js";
 import { studiosRouter } from "./studios.js";
 import { logInToTestAccount, testLogin } from "./test-login.js";
+import { photoUpload, uploadsRouter } from "./uploads.js";
 
 export function createApp() {
   const app = express();
@@ -29,7 +30,7 @@ export function createApp() {
 
   // Tells the site which optional parts are switched on. Never include secrets here.
   app.get("/api/settings", (_req, res) => {
-    res.json({ googleLogin, testLogin });
+    res.json({ googleLogin, testLogin, photoUpload });
   });
 
   app.post("/api/test-login", logInToTestAccount);
@@ -39,6 +40,7 @@ export function createApp() {
   });
 
   app.use("/api/studios", studiosRouter);
+  app.use("/api/uploads", uploadsRouter);
 
   app.use(notFound);
   app.use(handleError);

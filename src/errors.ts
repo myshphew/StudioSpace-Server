@@ -24,7 +24,9 @@ export const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   }
   // Express's own errors, such as broken JSON or a request that is too large.
   if (error?.expose && error.status >= 400 && error.status < 500) {
-    res.status(error.status).json({ error: "This request couldn't be read." });
+    res.status(error.status).json({
+      error: error.status === 413 ? "This is too large to send." : "This request couldn't be read.",
+    });
     return;
   }
   console.error(error);

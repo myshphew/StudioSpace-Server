@@ -19,7 +19,14 @@ test("health check reports the database", async () => {
 test("the site can ask which optional parts are on", async () => {
   const res = await app.send("GET", "/api/settings");
   assert.equal(res.status, 200);
-  assert.equal((await res.json()).googleLogin, false);
+  assert.deepEqual(await res.json(), { googleLogin: false, testLogin: false, photoUpload: false });
+});
+
+test("photo upload says when it is off", async () => {
+  const person = await app.person("Photo Fan");
+  const res = await person.post("/api/uploads", "a photo", { "content-type": "image/png" });
+  assert.equal(res.status, 503);
+  assert.match((await res.json()).error, /photo link/);
 });
 
 test("private routes answer 401 when signed out", async () => {
