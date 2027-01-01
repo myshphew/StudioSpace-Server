@@ -68,10 +68,19 @@ export interface Booking {
   updatedAt: Date;
 }
 
+/** One studio one person saved. */
+export interface Favorite {
+  _id: ObjectId;
+  userId: string;
+  studioId: ObjectId;
+  createdAt: Date;
+}
+
 export const accounts = db.collection<Account>("user");
 export const studios = db.collection<Studio>("studios");
 export const reviews = db.collection<Review>("reviews");
 export const bookings = db.collection<Booking>("bookings");
+export const favorites = db.collection<Favorite>("favorites");
 
 /** Runs at every start. Better Auth makes the indexes for its own collections. */
 export async function createIndexes() {
@@ -88,6 +97,10 @@ export async function createIndexes() {
       { key: { creatorId: 1, date: -1 } },
       { key: { hostId: 1, date: -1 } },
       { key: { reference: 1 }, unique: true },
+    ]),
+    favorites.createIndexes([
+      { key: { userId: 1, studioId: 1 }, unique: true },
+      { key: { studioId: 1 } },
     ]),
   ]);
 }

@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
 import { ObjectId, type Filter, type Sort as MongoSort } from "mongodb";
-import { accounts, bookings, reviews, studios, type Studio } from "./collections.js";
+import { accounts, bookings, favorites, reviews, studios, type Studio } from "./collections.js";
 import { busyFrom } from "./bookings.js";
 import { client } from "./db.js";
 import { HttpError } from "./errors.js";
@@ -15,7 +15,7 @@ import {
 } from "./studio-rules.js";
 import { check, toId } from "./validate.js";
 
-const MISSING = "This studio doesn't exist.";
+export const MISSING = "This studio doesn't exist.";
 
 /** The last part keeps the order steady when studios are equal. */
 const ORDER: Record<Sort, MongoSort> = {
@@ -114,6 +114,15 @@ function card(studio: Studio) {
   };
 }
 
+/** Cards that also say how full each studio is, in the same order. */
+export async function cards(found: Studio[], now = nowInDhaka()) {
+  const busy = await busyTimes(found.map((s) => s._id), now.date, addDays(now.date, 6));
+  return found.map((studio) => ({
+    ...card(studio),
+    availability: availability(studio, (date) => busy(studio._id, date), now),
+  }));
+}
+
 /** Everything about a studio. The exact address is only for the owner. */
 function full(studio: Studio, isOwner: boolean) {
   const { _id, address, bookingTurns: _turns, ...rest } = studio;
@@ -137,12 +146,8 @@ studiosRouter.get("/", async (req, res) => {
       .toArray(),
     studios.countDocuments(filter),
   ]);
-  const busy = await busyTimes(found.map((s) => s._id), now.date, addDays(now.date, 6));
   res.json({
-    studios: found.map((studio) => ({
-      ...card(studio),
-      availability: availability(studio, (date) => busy(studio._id, date), now),
-    })),
+    studios: await cards(found, now),
     total,
     page: query.page,
     pages: Math.ceil(total / query.limit),
@@ -177,7 +182,7 @@ studiosRouter.get("/mine", requireUser, async (req, res) => {
 });
 
 /** The studio, if this person may see it. Drafts and archived studios are for their owner. */
-async function visibleStudio(req: Request) {
+export async function visibleStudio(req: Request) {
   const studio = await studios.findOne({ _id: toId(req.params.id, MISSING) });
   const isPublic = studio?.status === "active" || studio?.status === "paused";
   const isOwner = Boolean(studio) && (await findUser(req))?.id === studio?.ownerId;
@@ -288,6 +293,7 @@ studiosRouter.delete("/:id", requireUser, async (req, res) => {
         { session },
       );
       await reviews.deleteMany({ studioId }, { session });
+      await favorites.deleteMany({ studioId }, { session });
     }),
   );
   res.json({ ok: true });
