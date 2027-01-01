@@ -10,3 +10,6 @@ export type StudioStatus = (typeof STUDIO_STATUSES)[number];
 export type CancellationPolicy = (typeof CANCELLATION_POLICIES)[number];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export type Sort = (typeof SORTS)[number];
+
+export const MESSAGE_SUBJECTS = ["booking", "hosting", "partnership", "feedback", "other"] as const;
+export type MessageSubject = (typeof MESSAGE_SUBJECTS)[number];

@@ -1,6 +1,6 @@
 import type { ObjectId } from "mongodb";
 import { db } from "./db.js";
-import type { BookingStatus } from "./options.js";
+import type { BookingStatus, MessageSubject } from "./options.js";
 import type { StudioDetails } from "./studio-rules.js";
 
 /** People are Better Auth's own records. Ids of people are saved as text. */
@@ -76,11 +76,38 @@ export interface Favorite {
   createdAt: Date;
 }
 
+/** Someone who wants the newsletter. */
+export interface Subscriber {
+  _id: ObjectId;
+  email: string;
+  createdAt: Date;
+}
+
+/** A message from the contact form. */
+export interface Message {
+  _id: ObjectId;
+  name: string;
+  email: string;
+  subject: MessageSubject;
+  message: string;
+  createdAt: Date;
+}
+
+/** How often something was used lately. See limits.ts. */
+export interface Limit {
+  _id: string;
+  count: number;
+  expiresAt: Date;
+}
+
 export const accounts = db.collection<Account>("user");
 export const studios = db.collection<Studio>("studios");
 export const reviews = db.collection<Review>("reviews");
 export const bookings = db.collection<Booking>("bookings");
 export const favorites = db.collection<Favorite>("favorites");
+export const subscribers = db.collection<Subscriber>("subscribers");
+export const messages = db.collection<Message>("messages");
+export const limits = db.collection<Limit>("limits");
 
 /** Runs at every start. Better Auth makes the indexes for its own collections. */
 export async function createIndexes() {
@@ -102,5 +129,9 @@ export async function createIndexes() {
       { key: { userId: 1, studioId: 1 }, unique: true },
       { key: { studioId: 1 } },
     ]),
+    subscribers.createIndex({ email: 1 }, { unique: true }),
+    messages.createIndex({ createdAt: -1 }),
+    // MongoDB removes each count, and the address in it, once its time is over.
+    limits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 }

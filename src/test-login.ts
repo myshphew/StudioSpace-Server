@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import { auth } from "./auth.js";
 import { env } from "./env.js";
 import { HttpError } from "./errors.js";
+import { addressOf, limitUse } from "./limits.js";
 
 /** The public test account, made by `npm run seed`. */
 export const TEST_LOGIN_EMAIL = "demo@studiospace.app";
@@ -13,6 +14,7 @@ export const testLogin = Boolean(env.TEST_LOGIN_PASSWORD);
 /** Logs in to the test account, so its password never has to be in the site's code. */
 export const logInToTestAccount: RequestHandler = async (req, res) => {
   if (!env.TEST_LOGIN_PASSWORD) throw new HttpError(404, "The test login is switched off.");
+  await limitUse(`test-login:${addressOf(req)}`, 30, 60);
 
   const answer = await auth.api.signInEmail({
     body: { email: TEST_LOGIN_EMAIL, password: env.TEST_LOGIN_PASSWORD },

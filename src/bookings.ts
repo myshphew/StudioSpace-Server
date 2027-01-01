@@ -5,6 +5,7 @@ import { bookingRequest, hasStarted, shownStatus } from "./booking-rules.js";
 import { accounts, bookings, studios, type Booking, type Studio } from "./collections.js";
 import { client } from "./db.js";
 import { HttpError } from "./errors.js";
+import { limitUse } from "./limits.js";
 import { requireUser } from "./require-user.js";
 import {
   addDays,
@@ -104,6 +105,7 @@ bookingsRouter.post("/", async (req, res) => {
   const wanted = check(bookingRequest, req.body ?? {});
   const studioId = toId(wanted.studioId, NO_STUDIO);
   const user = req.user!;
+  await limitUse(`bookings:${user.id}`, 30, 60);
   const now = nowInDhaka();
 
   const booking = await client.withSession((session) =>

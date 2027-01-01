@@ -3,6 +3,7 @@ import { z } from "zod";
 import { env } from "./env.js";
 import { HttpError } from "./errors.js";
 import { isAllowedImage } from "./images.js";
+import { limitUse } from "./limits.js";
 import { requireUser } from "./require-user.js";
 
 /** True when photos can be uploaded. Without a key, people can still use photo links. */
@@ -62,6 +63,7 @@ uploadsRouter.post(
     if (!Buffer.isBuffer(req.body) || !isPhoto(req.body)) {
       throw new HttpError(400, "Choose a JPG, PNG or WebP photo.");
     }
+    await limitUse(`uploads:${req.user!.id}`, 60, 60);
     res.status(201).json({ url: await sendToImgbb(req.body) });
   },
 );

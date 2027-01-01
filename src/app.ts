@@ -1,11 +1,13 @@
 import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import helmet from "helmet";
-import { auth, googleLogin } from "./auth.js";
+import { auth, CLIENT_ADDRESS, googleLogin } from "./auth.js";
 import { bookingsRouter } from "./bookings.js";
 import { db } from "./db.js";
+import { env } from "./env.js";
 import { handleError, notFound } from "./errors.js";
 import { favoritesRouter } from "./favorites.js";
+import { messagesRouter } from "./messages.js";
 import { requireOwnSite, requireUser } from "./require-user.js";
 import { studiosRouter } from "./studios.js";
 import { logInToTestAccount, testLogin } from "./test-login.js";
@@ -13,7 +15,14 @@ import { photoUpload, uploadsRouter } from "./uploads.js";
 
 export function createApp() {
   const app = express();
+  app.set("trust proxy", env.TRUST_PROXY);
   app.use(helmet());
+
+  // Better Auth limits logins by this header. Always set here, so nobody can send their own.
+  app.use((req, _res, next) => {
+    req.headers[CLIENT_ADDRESS] = req.ip;
+    next();
+  });
 
   // Better Auth reads the request itself, so it must come before express.json().
   app.all("/api/auth/*splat", toNodeHandler(auth));
@@ -35,6 +44,11 @@ export function createApp() {
     res.json({ googleLogin, testLogin, photoUpload });
   });
 
+  // Shows visitors their own address, to check TRUST_PROXY on the live site.
+  app.get("/api/my-address", (req, res) => {
+    res.json({ address: req.ip });
+  });
+
   app.post("/api/test-login", logInToTestAccount);
 
   app.get("/api/me", requireUser, (req, res) => {
@@ -45,6 +59,7 @@ export function createApp() {
   app.use("/api/bookings", bookingsRouter);
   app.use("/api/favorites", favoritesRouter);
   app.use("/api/uploads", uploadsRouter);
+  app.use("/api", messagesRouter);
 
   app.use(notFound);
   app.use(handleError);
