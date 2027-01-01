@@ -2,14 +2,14 @@
 
 const TIME_ZONE = "Asia/Dhaka";
 
-export interface DailyHours {
+interface DailyHours {
   /** `HH:mm` */
   open: string;
   close: string;
 }
 
 /** Keyed by weekday, 0 = Sunday to 6 = Saturday. `null` means closed. */
-export type WeeklyHours = Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", DailyHours | null>;
+type WeeklyHours = Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", DailyHours | null>;
 
 export interface Schedule {
   weeklyHours: WeeklyHours;
@@ -71,7 +71,7 @@ export function isBookableDate(studio: Schedule, date: string, now: Moment) {
 }
 
 /** One booking may start exactly when another ends. */
-export const overlaps = (a: TimeRange, b: TimeRange) =>
+const overlaps = (a: TimeRange, b: TimeRange) =>
   a.startMin < b.endMin && a.endMin > b.startMin;
 
 /** The times a booking of `hours` could start, every hour from opening time. */
