@@ -10,6 +10,7 @@ const optional = z
 const schema = z
   .object({
     PORT: z.coerce.number().int().positive().default(4000),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     MONGODB_URI: z
       .string()
       .regex(/^mongodb(\+srv)?:\/\//, "must start with mongodb:// or mongodb+srv://"),

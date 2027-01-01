@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import { ObjectId } from "mongodb";
 import { startServer, type Person, type TestServer } from "./helpers.js";
 import { addStudio, STUDIO } from "./studio-samples.js";
@@ -29,6 +29,8 @@ before(async () => {
   days = (n) => addDays(today, n);
 });
 after(() => app.stop());
+// These tests send far more than one person may send in an hour.
+beforeEach(() => app.db.collection("limits").deleteMany({}));
 
 interface Shown {
   id: string;
@@ -351,4 +353,17 @@ test("the busy times of a hidden studio stay hidden", async () => {
   const path = `/api/studios/${studio.id}/availability`;
   assert.equal((await app.send("GET", path)).status, 404);
   assert.equal((await host.get(path)).status, 200);
+});
+
+test("one person can't send endless requests", async () => {
+  const host = await app.person("Patient Host");
+  const creator = await app.person("Eager Creator");
+  const studio = await addStudio(host);
+  const statuses = [];
+  for (let i = 0; i < 31; i++) {
+    const body = { studioId: studio.id, date: "2020-01-01", startMin: 600, hours: 2 };
+    statuses.push((await creator.post("/api/bookings", body)).status);
+  }
+  assert.ok(statuses.slice(0, 30).every((status) => status === 400));
+  assert.equal(statuses[30], 429);
 });

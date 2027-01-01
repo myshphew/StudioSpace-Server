@@ -4,6 +4,7 @@ import { accounts, bookings, favorites, reviews, studios, type Studio } from "./
 import { busyFrom } from "./bookings.js";
 import { client } from "./db.js";
 import { HttpError } from "./errors.js";
+import { limitUse } from "./limits.js";
 import type { Sort } from "./options.js";
 import { findUser, requireUser } from "./require-user.js";
 import { addDays, freeStarts, nowInDhaka, weekdayOf, type Moment, type TimeRange } from "./schedule.js";
@@ -221,6 +222,7 @@ studiosRouter.get("/:id", async (req, res) => {
 
 studiosRouter.post("/", requireUser, async (req, res) => {
   const details = check(studioDetails, req.body ?? {});
+  await limitUse(`studios:${req.user!.id}`, 60, 60);
   const now = new Date();
   const studio: Studio = {
     _id: new ObjectId(),
