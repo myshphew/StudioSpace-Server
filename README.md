@@ -1,0 +1,76 @@
+# StudioSpace server
+
+The server for StudioSpace: accounts today, studios and bookings next. It uses Express, MongoDB, Better Auth and TypeScript.
+
+The website is a separate project, in the `client` folder next to this one. Its `product.md` and `security.md` describe what this server must do.
+
+## Run it on your computer
+
+You need Node.js 22.24 or newer.
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Put a secret in `.env` as `BETTER_AUTH_SECRET`. This makes one:
+
+```bash
+openssl rand -base64 32
+```
+
+Then use three terminal windows:
+
+| Window | Folder | Command | What it runs |
+| --- | --- | --- | --- |
+| 1 | `server` | `npm run db` | A local database. Data is kept in `.data/` |
+| 2 | `server` | `npm run dev` | This server, on port 4000 |
+| 3 | `client` | `npm run dev` | The website, on http://localhost:3000 |
+
+To check the connection, open http://localhost:3000/api/health. It should say `"database":"connected"`.
+
+The first `npm run db` downloads MongoDB, so it takes longer.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run db` | Starts the local database |
+| `npm run dev` | Starts the server and restarts it when you save a file |
+| `npm test` | Tests login and permissions, using a separate throwaway database |
+| `npm run typecheck` | Looks for type errors |
+| `npm run build`, then `npm start` | Builds and runs the live version |
+
+## Settings
+
+[.env.example](.env.example) lists and explains every setting. The server won't start if one is missing or wrong, and it tells you which.
+
+**Use MongoDB Atlas:** paste its connection string into `MONGODB_URI`. You no longer need `npm run db`.
+
+**Turn on Google login:** create a login client in the Google Cloud console, add `http://localhost:3000/api/auth/callback/google` as a redirect address, and fill in both `GOOGLE_` settings. The live site needs its own redirect address too.
+
+## What works now
+
+| Address | Who | What it does |
+| --- | --- | --- |
+| `GET /api/health` | Everyone | Says whether the database is reachable |
+| `/api/auth/*` | Everyone | Register, log in, log out. Run by Better Auth |
+| `GET /api/me` | Signed in | Returns the signed-in user. An example of a private route |
+
+Studios, bookings, favourites and photo upload aren't built yet.
+
+## Where things are
+
+| File | Job |
+| --- | --- |
+| `src/index.ts` | Connects to the database and starts the server |
+| `src/app.ts` | The list of routes. Add new ones here |
+| `src/auth.ts` | Login, password rules and cookies |
+| `src/require-user.ts` | Put it before a private route. Answers `401` when nobody is signed in |
+| `src/errors.ts` | Turns errors into clear answers |
+| `src/db.ts` | The database connection |
+| `src/env.ts` | Checks the settings |
+
+## Before going live
+
+Better Auth limits repeated login attempts by visitor address. Behind Vercel and a server host, set its `ipAddress` options first, or all visitors may be counted as one. See "Limits and headers" in the client's `security.md`.
