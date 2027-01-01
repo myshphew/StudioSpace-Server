@@ -18,7 +18,7 @@ const profile = {
   bio: z.string().trim().max(500, "Keep your bio under 500 characters.").nullish(),
 };
 
-const password = z
+export const password = z
   .string()
   .min(6, "Use at least 6 characters.")
   .max(128, "Keep your password under 128 characters.")
