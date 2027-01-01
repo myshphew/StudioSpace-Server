@@ -1,4 +1,3 @@
-import { hashPassword } from "better-auth/crypto";
 import { ObjectId } from "mongodb";
 import {
   accounts,
@@ -8,12 +7,11 @@ import {
   studios,
   type Studio,
 } from "../../src/collections.js";
-import { client, db } from "../../src/db.js";
+import { client } from "../../src/db.js";
 import { fillLists } from "../../src/lists.js";
 import type { StudioDetails } from "../../src/studio-rules.js";
-import { TEST_LOGIN_EMAIL } from "../../src/test-login.js";
 import { saveSampleBookings } from "./bookings.js";
-import { SAMPLE_STUDIOS, TEST_ACCOUNT_REVIEWS, TEST_ACCOUNT_STUDIOS } from "./studios.js";
+import { SAMPLE_STUDIOS } from "./studios.js";
 
 /**
  * Sample records always get the same ids. Running the seed again therefore puts
@@ -51,8 +49,7 @@ export function refusal(place: {
 
 /** True when other people have already added studios or bookings. */
 export async function hasRealData() {
-  const test = await accounts.findOne({ email: TEST_LOGIN_EMAIL });
-  const known = [...HOST_IDS.map(String), ...(test ? [String(test._id)] : [])];
+  const known = HOST_IDS.map(String);
   const [studio, booking] = await Promise.all([
     studios.findOne({ ownerId: { $nin: known } }),
     bookings.findOne({ creatorId: { $nin: known } }),
@@ -91,57 +88,7 @@ async function saveStudio(
   return _id;
 }
 
-/** Makes the test account, or puts it back in order after strangers have used it. */
-async function resetTestAccount(password: string) {
-  const now = new Date();
-  await accounts.updateOne(
-    { email: TEST_LOGIN_EMAIL },
-    {
-      $set: {
-        name: "Demo Account",
-        image: null,
-        location: "Mirpur, Dhaka",
-        bio: "The shared test account. Look around, add a studio, send a request: it's all sample data.",
-        updatedAt: now,
-      },
-      $setOnInsert: { emailVerified: false, createdAt: day("2026-01-10") },
-    },
-    { upsert: true },
-  );
-  const { _id } = (await accounts.findOne({ email: TEST_LOGIN_EMAIL }))!;
-  await db.collection("account").updateOne(
-    { userId: _id, providerId: "credential" },
-    {
-      $set: { password: await hashPassword(password), updatedAt: now },
-      $setOnInsert: { accountId: String(_id), createdAt: now },
-    },
-    { upsert: true },
-  );
-  // Everyone still logged in with the old password has to log in again.
-  await db.collection("session").deleteMany({ userId: _id });
-  return String(_id);
-}
-
-/** Removes studios that people added while trying out the test account. */
-async function removeExtraStudios(ownerId: string, keep: ObjectId[]) {
-  const extra = await studios
-    .find({ ownerId, _id: { $nin: keep } }, { projection: { _id: 1 } })
-    .toArray();
-  const ids = extra.map((studio) => studio._id);
-  await studios.deleteMany({ _id: { $in: ids } });
-  await bookings.updateMany(
-    { studioId: { $in: ids }, status: { $in: ["pending", "confirmed"] } },
-    {
-      $set: {
-        status: "cancelled",
-        closedReason: "The host removed this studio.",
-        updatedAt: new Date(),
-      },
-    },
-  );
-}
-
-export async function seed(testPassword: string) {
+export async function seed() {
   await client.connect();
   await createIndexes();
   await fillLists();
@@ -168,14 +115,7 @@ export async function seed(testPassword: string) {
     await saveStudio(i + 1, String(_id), studio, about, day(host.since));
   }
 
-  const testId = await resetTestAccount(testPassword);
-  const mine: ObjectId[] = [];
-  for (const [i, studio] of TEST_ACCOUNT_STUDIOS.entries()) {
-    const about = studio.status === "draft" ? [] : TEST_ACCOUNT_REVIEWS;
-    mine.push(await saveStudio(50 + i, testId, studio, about, day(`2026-0${i + 2}-10`)));
-  }
-  await removeExtraStudios(testId, mine);
-  await saveSampleBookings(testId, sampleId, HOST_IDS.map(String));
+  await saveSampleBookings(sampleId, HOST_IDS.map(String));
 
-  return { studios: SAMPLE_STUDIOS.length + mine.length, hosts: SAMPLE_STUDIOS.length };
+  return { studios: SAMPLE_STUDIOS.length, hosts: SAMPLE_STUDIOS.length };
 }

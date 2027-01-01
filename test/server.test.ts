@@ -19,7 +19,7 @@ test("health check reports the database", async () => {
 test("the site can ask which optional parts are on", async () => {
   const res = await app.send("GET", "/api/settings");
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { googleLogin: false, testLogin: false, photoUpload: false });
+  assert.deepEqual(await res.json(), { googleLogin: false, photoUpload: false });
 });
 
 test("photo upload says when it is off", async () => {

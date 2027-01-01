@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { PASSWORD, startServer, type TestServer } from "./helpers.js";
+import { startServer, type TestServer } from "./helpers.js";
 
 // Better Auth only counts logins on the live site, so this file runs as one.
 let app: TestServer;
@@ -8,7 +8,6 @@ before(async () => {
   app = await startServer({
     NODE_ENV: "production",
     TRUST_PROXY: "1",
-    TEST_LOGIN_PASSWORD: PASSWORD,
   });
 });
 after(() => app.stop());
@@ -40,15 +39,12 @@ test("guessing quickly from one address is stopped, others can still log in", as
 });
 
 test("one account can't be guessed at from many addresses", async () => {
-  const email = "demo@studiospace.app";
-  await app.signUp({ name: "Test Account", email });
+  const email = "guessed@example.com";
+  await app.signUp({ name: "Guessed Person", email });
   const statuses = [];
   for (let i = 1; i <= 21; i++) statuses.push((await logIn(email, `198.51.100.${i}`)).status);
   assert.deepEqual(new Set(statuses.slice(0, 20)), new Set([401]));
   assert.equal(statuses[20], 429);
   const refused = await logIn(email.toUpperCase(), "198.51.100.99");
   assert.match((await refused.json()).message, /^Too many tries\. Please try again in 15 minutes\.$/);
-
-  // So nobody can lock the public test account's own button.
-  assert.equal((await app.send("POST", "/api/test-login")).status, 200);
 });
