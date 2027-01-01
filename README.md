@@ -71,8 +71,16 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `POST /api/studios` | Signed in | Adds a studio |
 | `PATCH`, `DELETE /api/studios/:id` | Owner | Changes or deletes it. Deleting is blocked while there are upcoming confirmed bookings |
 | `POST /api/uploads` | Signed in | Saves a photo at imgbb. Send the JPG, PNG or WebP itself, up to 4 MB |
+| `GET /api/studios/:id/availability` | Everyone | The times that are already booked, without saying by whom |
+| `POST /api/bookings` | Signed in | Asks for a time. The server checks the rules and works out the price |
+| `GET /api/bookings/mine` | Signed in | Your bookings |
+| `GET /api/bookings/requests` | Signed in | Bookings of your studios |
+| `PATCH /api/bookings/:id/confirm` or `/decline` | Host | Answers a request |
+| `PATCH /api/bookings/:id/cancel` | Creator | Cancels a booking that hasn't started |
 
-Bookings and favourites aren't built yet.
+Favourites aren't built yet.
+
+**How double bookings are stopped.** Every change to a studio's bookings first updates the studio's own record, all inside one database transaction. MongoDB runs such changes in turn, so two people can't both pass the same check. The tests confirm overlapping requests at the same moment to prove it.
 
 ## Where things are
 
@@ -86,6 +94,8 @@ Bookings and favourites aren't built yet.
 | `src/uploads.ts` | Photo upload |
 | `src/studios.ts` | The studio routes |
 | `src/studio-rules.ts` | What a studio may contain, and the search options |
+| `src/bookings.ts` | The booking routes and the double-booking check |
+| `src/booking-rules.ts` | What a request may contain, and when a booking counts as expired or completed |
 | `src/schedule.ts` | Opening hours and free times, in Dhaka time |
 | `src/collections.ts` | What is saved in each collection, and its indexes |
 | `src/validate.ts` | Checks what people send |

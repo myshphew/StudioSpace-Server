@@ -2,6 +2,7 @@ import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import helmet from "helmet";
 import { auth, googleLogin } from "./auth.js";
+import { bookingsRouter } from "./bookings.js";
 import { db } from "./db.js";
 import { handleError, notFound } from "./errors.js";
 import { requireOwnSite, requireUser } from "./require-user.js";
@@ -40,6 +41,7 @@ export function createApp() {
   });
 
   app.use("/api/studios", studiosRouter);
+  app.use("/api/bookings", bookingsRouter);
   app.use("/api/uploads", uploadsRouter);
 
   app.use(notFound);

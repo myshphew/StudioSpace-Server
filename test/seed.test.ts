@@ -52,6 +52,49 @@ test("every sample studio follows the studio rules and has matching reviews", as
   }
 });
 
+test("sample bookings follow the booking rules and never overlap", async () => {
+  const all = await server.db.collection("bookings").find().toArray();
+  assert.ok(all.length >= 8);
+  for (const booking of all) {
+    const studio = await server.db.collection("studios").findOne({ _id: booking.studioId });
+    assert.equal(booking.hostId, studio!.ownerId);
+    assert.notEqual(booking.creatorId, booking.hostId);
+    assert.equal(booking.total, booking.hourlyRate * booking.hours);
+    assert.equal(booking.endMin - booking.startMin, booking.hours * 60);
+    assert.ok(booking.hours >= studio!.minHours && booking.hours <= studio!.maxHours);
+    const clash = await server.db.collection("bookings").countDocuments({
+      _id: { $ne: booking._id },
+      studioId: booking.studioId,
+      date: booking.date,
+      status: "confirmed",
+      startMin: { $lt: booking.endMin },
+      endMin: { $gt: booking.startMin },
+    });
+    if (booking.status === "confirmed") assert.equal(clash, 0);
+  }
+});
+
+test("seeding cancels what strangers booked with the test account", async () => {
+  const host = await server.person("Patient Host");
+  const studio = await addStudio(host);
+  const login = await server.send("POST", "/api/test-login");
+  const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const { addDays, nowInDhaka } = await import("../src/schedule.js");
+  const date = addDays(nowInDhaka().date, 2);
+  const asked = await server.send(
+    "POST",
+    "/api/bookings",
+    { studioId: studio.id, date, startMin: 600, hours: 2 },
+    { cookie },
+  );
+  assert.equal(asked.status, 201);
+  await seeding.seed(TEST_PASSWORD);
+  const { bookings } = await (await host.get("/api/bookings/requests")).json();
+  assert.equal(bookings.length, 1);
+  assert.equal(bookings[0].status, "cancelled");
+  assert.match(bookings[0].closedReason, /reset/);
+});
+
 test("the test login works, and seeding again resets the account", async () => {
   const logIn = async () => {
     const res = await server.send("POST", "/api/test-login");

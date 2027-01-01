@@ -22,6 +22,8 @@ export interface Studio extends StudioDetails {
   /** Both come from the reviews, never from the host. */
   rating: number;
   reviewCount: number;
+  /** Counts booking changes, so that they happen in turn. See bookings.ts. */
+  bookingTurns?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,7 +45,7 @@ export interface Booking {
   studioId: ObjectId;
   /** Kept with the booking, so it still reads well if the studio changes or goes away. */
   studioName: string;
-  studioImage: string;
+  studioImage: string | null;
   studioArea: string;
   hostId: string;
   creatorId: string;
@@ -80,7 +82,12 @@ export async function createIndexes() {
       { key: { ownerId: 1, updatedAt: -1 } },
     ]),
     reviews.createIndex({ studioId: 1, date: -1 }),
-    // Keeps the double-booking check fast.
-    bookings.createIndex({ studioId: 1, date: 1, status: 1 }),
+    bookings.createIndexes([
+      // Keeps the double-booking check fast.
+      { key: { studioId: 1, date: 1, status: 1 } },
+      { key: { creatorId: 1, date: -1 } },
+      { key: { hostId: 1, date: -1 } },
+      { key: { reference: 1 }, unique: true },
+    ]),
   ]);
 }
