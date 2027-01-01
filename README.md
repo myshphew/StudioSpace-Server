@@ -54,7 +54,8 @@ The first `npm run db` downloads MongoDB, so it takes longer.
 | Address | Who | What it does |
 | --- | --- | --- |
 | `GET /api/health` | Everyone | Says whether the database is reachable |
-| `/api/auth/*` | Everyone | Register, log in, log out. Run by Better Auth |
+| `GET /api/settings` | Everyone | Says which optional parts are on, such as Google login |
+| `/api/auth/*` | Everyone | Register, log in, log out, edit your profile. Run by Better Auth |
 | `GET /api/me` | Signed in | Returns the signed-in user. An example of a private route |
 
 Studios, bookings, favourites and photo upload aren't built yet.
@@ -65,7 +66,9 @@ Studios, bookings, favourites and photo upload aren't built yet.
 | --- | --- |
 | `src/index.ts` | Connects to the database and starts the server |
 | `src/app.ts` | The list of routes. Add new ones here |
-| `src/auth.ts` | Login, password rules and cookies |
+| `src/auth.ts` | Login and cookies |
+| `src/account-rules.ts` | The rules for passwords, names, bios and profile photos |
+| `src/images.ts` | The websites photos may come from |
 | `src/require-user.ts` | Put it before a private route. Answers `401` when nobody is signed in |
 | `src/errors.ts` | Turns errors into clear answers |
 | `src/db.ts` | The database connection |
