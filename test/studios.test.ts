@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { ObjectId } from "mongodb";
 import { startServer, type Person, type TestServer } from "./helpers.js";
@@ -22,6 +23,7 @@ after(() => server.stop());
 /** Saves a booking directly, to test what it blocks. */
 const saveBooking = (studioId: string, changes: Record<string, unknown>) =>
   server.db.collection("bookings").insertOne({
+    reference: randomUUID(),
     studioId: new ObjectId(studioId),
     creatorId: other.id,
     hostId: host.id,

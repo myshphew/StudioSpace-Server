@@ -1,6 +1,7 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { ObjectId, type Filter, type Sort as MongoSort } from "mongodb";
 import { accounts, bookings, reviews, studios, type Studio } from "./collections.js";
+import { busyFrom } from "./bookings.js";
 import { client } from "./db.js";
 import { HttpError } from "./errors.js";
 import type { Sort } from "./options.js";
@@ -115,7 +116,7 @@ function card(studio: Studio) {
 
 /** Everything about a studio. The exact address is only for the owner. */
 function full(studio: Studio, isOwner: boolean) {
-  const { _id, address, ...rest } = studio;
+  const { _id, address, bookingTurns: _turns, ...rest } = studio;
   return { id: _id.toString(), ...rest, ...(isOwner ? { address } : {}) };
 }
 
@@ -154,15 +155,45 @@ studiosRouter.get("/mine", requireUser, async (req, res) => {
     .find({ ownerId: req.user!.id })
     .sort({ createdAt: -1, _id: 1 })
     .toArray();
-  res.json({ studios: mine.map(card) });
+  const now = nowInDhaka();
+  const waiting = await bookings
+    .find(
+      {
+        hostId: req.user!.id,
+        status: "pending",
+        $or: [{ date: { $gt: now.date } }, { date: now.date, startMin: { $gt: now.minutes } }],
+      },
+      { projection: { studioId: 1 } },
+    )
+    .toArray();
+  const counts = Map.groupBy(waiting, (booking) => String(booking.studioId));
+  res.json({
+    studios: mine.map((studio) => ({
+      ...card(studio),
+      /** Requests still waiting for an answer. */
+      waiting: counts.get(String(studio._id))?.length ?? 0,
+    })),
+  });
+});
+
+/** The studio, if this person may see it. Drafts and archived studios are for their owner. */
+async function visibleStudio(req: Request) {
+  const studio = await studios.findOne({ _id: toId(req.params.id, MISSING) });
+  const isPublic = studio?.status === "active" || studio?.status === "paused";
+  const isOwner = Boolean(studio) && (await findUser(req))?.id === studio?.ownerId;
+  if (!studio || !(isPublic || isOwner)) throw new HttpError(404, MISSING);
+  return { studio, isOwner };
+}
+
+/** Times that are already booked. Never says by whom. */
+studiosRouter.get("/:id/availability", async (req, res) => {
+  const { studio } = await visibleStudio(req);
+  const now = nowInDhaka();
+  res.json({ now, booked: await busyFrom(studio._id, now.date) });
 });
 
 studiosRouter.get("/:id", async (req, res) => {
-  const studio = await studios.findOne({ _id: toId(req.params.id, MISSING) });
-  const isOwner = Boolean(studio) && (await findUser(req))?.id === studio?.ownerId;
-  const isPublic = studio?.status === "active" || studio?.status === "paused";
-  if (!studio || !(isPublic || isOwner)) throw new HttpError(404, MISSING);
-
+  const { studio, isOwner } = await visibleStudio(req);
   const [host, found] = await Promise.all([
     accounts.findOne({ _id: new ObjectId(studio.ownerId) }),
     reviews.find({ studioId: studio._id }).sort({ date: -1, _id: 1 }).limit(20).toArray(),
