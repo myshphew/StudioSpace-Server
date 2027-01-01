@@ -1,7 +1,7 @@
 import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import helmet from "helmet";
-import { auth } from "./auth.js";
+import { auth, googleLogin } from "./auth.js";
 import { db } from "./db.js";
 import { handleError, notFound } from "./errors.js";
 import { requireUser } from "./require-user.js";
@@ -22,6 +22,11 @@ export function createApp() {
     res
       .status(connected ? 200 : 503)
       .json({ ok: connected, database: connected ? "connected" : "unavailable" });
+  });
+
+  // Tells the site which optional parts are switched on. Never include secrets here.
+  app.get("/api/settings", (_req, res) => {
+    res.json({ googleLogin });
   });
 
   app.get("/api/me", requireUser, (req, res) => {

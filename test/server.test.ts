@@ -16,6 +16,12 @@ test("health check reports the database", async () => {
   assert.deepEqual(await res.json(), { ok: true, database: "connected" });
 });
 
+test("the site can ask which optional parts are on", async () => {
+  const res = await app.send("GET", "/api/settings");
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).googleLogin, false);
+});
+
 test("private routes answer 401 when signed out", async () => {
   assert.equal((await app.send("GET", "/api/me")).status, 401);
 });
