@@ -11,14 +11,15 @@ import {
 import { client, db } from "../../src/db.js";
 import type { StudioDetails } from "../../src/studio-rules.js";
 import { TEST_LOGIN_EMAIL } from "../../src/test-login.js";
+import { saveSampleBookings } from "./bookings.js";
 import { SAMPLE_STUDIOS, TEST_ACCOUNT_REVIEWS, TEST_ACCOUNT_STUDIOS } from "./studios.js";
 
 /**
  * Sample records always get the same ids. Running the seed again therefore puts
  * them back as they were, instead of adding copies.
  */
-const sampleId = (kind: "host" | "studio" | "review", number: number) =>
-  new ObjectId({ host: "a", studio: "b", review: "c" }[kind] + String(number).padStart(23, "0"));
+const sampleId = (kind: "host" | "studio" | "review" | "booking", number: number) =>
+  new ObjectId({ host: "a", studio: "b", review: "c", booking: "d" }[kind] + String(number).padStart(23, "0"));
 
 const HOST_IDS = SAMPLE_STUDIOS.map((_, i) => sampleId("host", i + 1));
 
@@ -172,6 +173,7 @@ export async function seed(testPassword: string) {
     mine.push(await saveStudio(50 + i, testId, studio, about, day(`2026-0${i + 2}-10`)));
   }
   await removeExtraStudios(testId, mine);
+  await saveSampleBookings(testId, sampleId, HOST_IDS.map(String));
 
   return { studios: SAMPLE_STUDIOS.length + mine.length, hosts: SAMPLE_STUDIOS.length };
 }
