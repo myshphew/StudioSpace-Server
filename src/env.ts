@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { password } from "./account-rules.js";
 
 /** An empty line in .env (`GOOGLE_CLIENT_ID=`) counts as "not set". */
 const optional = z
@@ -21,7 +20,6 @@ const schema = z
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     IMGBB_API_KEY: optional,
-    TEST_LOGIN_PASSWORD: optional.pipe(password.optional()),
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {
     path: ["GOOGLE_CLIENT_ID"],

@@ -52,9 +52,8 @@ export const auth = betterAuth({
   advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS] } },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      // One account can't be guessed at from many addresses either. Without a
-      // request it's the test account's own button, see test-login.ts.
-      if (ctx.path === "/sign-in/email" && ctx.request) {
+      // One account can't be guessed at from many addresses either.
+      if (ctx.path === "/sign-in/email") {
         const wait = await countUse(`login:${String(ctx.body?.email).toLowerCase()}`, 20, 15);
         if (wait > 0) {
           throw new APIError("TOO_MANY_REQUESTS", {

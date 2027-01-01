@@ -25,7 +25,6 @@ export async function startServer(settings: Headers = {}) {
     BETTER_AUTH_URL: SITE,
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
-    TEST_LOGIN_PASSWORD: "",
     IMGBB_API_KEY: "",
     ...settings,
   });

@@ -43,7 +43,7 @@ To check the connection, open http://localhost:3000/api/health. It should say `"
 
 The first `npm run db` downloads MongoDB, so it takes longer.
 
-**Add sample data:** choose a password for the test account, put it in `.env` as `TEST_LOGIN_PASSWORD`, then run `npm run seed`. It adds 12 sample hosts, 14 studios with reviews, and the test login `demo@studiospace.app`. Running it again puts the sample data and the test account back as they were. It leaves everyone else's data alone.
+**Add sample data:** run `npm run seed`. It adds 12 sample hosts, each with a studio and reviews. Nobody can log in as them, so register on the site to try things out. Running it again puts the sample data back as it was. It leaves everyone else's data alone.
 
 The seed refuses to run on the live site. It also refuses an online database, unless you say it is a new one and nobody has added studios or bookings there yet. See [Put it online](#put-it-online).
 
@@ -53,7 +53,7 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | --- | --- |
 | `npm run db` | Starts the local database |
 | `npm run dev` | Starts the server and restarts it when you save a file |
-| `npm run seed` | Adds the sample data and the test login. Safe to run again |
+| `npm run seed` | Adds the sample data. Safe to run again |
 | `npm test` | Tests every route, using a separate throwaway database |
 | `npm run typecheck` | Looks for type errors |
 | `npm run build`, then `npm start` | Builds and runs the live version |
@@ -76,7 +76,6 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `GET /api/settings` | Everyone | Says which optional parts are on, such as Google login and photo upload |
 | `/api/auth/*` | Everyone | Register, log in, log out, edit your profile. Run by Better Auth |
 | `GET /api/me` | Signed in | Returns the signed-in user. An example of a private route |
-| `POST /api/test-login` | Everyone | Logs in to the test account. Off when `TEST_LOGIN_PASSWORD` is empty |
 | `GET /api/lists` | Everyone | The categories, amenities and search tags, from the database |
 | `GET /api/studios` | Everyone | Active studios. Accepts `search`, `location`, `category`, `maxPrice`, `minCapacity`, `minRating`, `amenities`, `date`, `sort`, `limit` and `page` |
 | `GET /api/studios/:id` | Everyone | One studio with its host and reviews. Drafts and archived studios are only for their owner |
@@ -147,7 +146,6 @@ Counted in the database, so they also hold when the host runs several copies of 
 | --- | --- |
 | Login | 3 in 10 seconds per visitor, and 20 in 15 minutes per account |
 | Register | 10 in 10 minutes per visitor |
-| Test login | 30 an hour per visitor |
 | Booking requests | 30 an hour per person |
 | New studios, photo uploads, invoices | 60 an hour each, per person |
 | Contact form | 5 an hour per visitor |
@@ -179,7 +177,6 @@ The site and the server need each other's address, so follow this order.
 | `BETTER_AUTH_SECRET` | A new one, not the one from your computer |
 | `BETTER_AUTH_URL` | The **website's** address. Until you know it, use `https://example.com` and change it in step 4 |
 | `TRUST_PROXY` | `1` to start with. See step 5 |
-| `TEST_LOGIN_PASSWORD` | The test account's password. Use it nowhere else |
 | `IMGBB_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Without them, those parts are off and the site says so |
 | `MONGOMS_DISABLE_POSTINSTALL` | `1`, so the build skips the test database |
 
@@ -209,7 +206,7 @@ Someone who skips the website and calls the server's own address may still fake 
 
 **6. Add the sample data, once**
 
-On your computer, put the live connection string and the live test password in a copy of `.env`, for example `.env.live`. Git ignores it. Then run:
+On your computer, put the live connection string in a copy of `.env`, for example `.env.live`. Git ignores it. Then run:
 
 ```bash
 npx tsx --env-file=.env.live scripts/seed.ts --new-online-database

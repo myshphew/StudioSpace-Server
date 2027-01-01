@@ -1,11 +1,10 @@
 /**
- * Fills the database with sample hosts, studios and reviews, and the test login.
- * Safe to run again: it puts the sample data and the test account back as they
- * were and leaves everyone else's data alone. See scripts/seed/.
+ * Fills the database with sample hosts, studios, reviews and bookings.
+ * Safe to run again: it puts the sample data back as it was and leaves everyone
+ * else's data alone. See scripts/seed/.
  */
 import { client } from "../src/db.js";
 import { env } from "../src/env.js";
-import { TEST_LOGIN_EMAIL } from "../src/test-login.js";
 import { hasRealData, refusal, seed } from "./seed/seed.js";
 
 function stop(message: string): never {
@@ -25,16 +24,11 @@ const reason = refusal({
 });
 if (reason) stop(reason);
 
-const password = env.TEST_LOGIN_PASSWORD;
-if (!password) {
-  stop("Choose a password for the test login first: set TEST_LOGIN_PASSWORD in .env.");
-}
-
 if (mayUseOnlineDatabase && (await hasRealData())) {
   stop("This database already has studios or bookings from real people, so nothing was changed.");
 }
 
-const made = await seed(password);
+const made = await seed();
 console.log(`Saved ${made.studios} studios and ${made.hosts} sample hosts.`);
-console.log(`Test login: ${TEST_LOGIN_EMAIL}, with TEST_LOGIN_PASSWORD from .env.`);
+console.log("Nobody can log in as a sample host. Register on the site to try booking.");
 await client.close();

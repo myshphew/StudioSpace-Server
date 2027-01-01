@@ -11,7 +11,6 @@ import { listsRouter } from "./lists.js";
 import { messagesRouter } from "./messages.js";
 import { requireOwnSite, requireUser } from "./require-user.js";
 import { studiosRouter } from "./studios.js";
-import { logInToTestAccount, testLogin } from "./test-login.js";
 import { photoUpload, uploadsRouter } from "./uploads.js";
 
 export function createApp() {
@@ -42,15 +41,13 @@ export function createApp() {
 
   // Tells the site which optional parts are switched on. Never include secrets here.
   app.get("/api/settings", (_req, res) => {
-    res.json({ googleLogin, testLogin, photoUpload });
+    res.json({ googleLogin, photoUpload });
   });
 
   // Shows visitors their own address, to check TRUST_PROXY on the live site.
   app.get("/api/my-address", (req, res) => {
     res.json({ address: req.ip });
   });
-
-  app.post("/api/test-login", logInToTestAccount);
 
   app.get("/api/me", requireUser, (req, res) => {
     res.json({ user: req.user });
