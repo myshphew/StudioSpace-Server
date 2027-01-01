@@ -9,10 +9,11 @@
   "scripts": {
     "db": "tsx scripts/local-db.ts",
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test --test-force-exit --test-timeout=60000 test/*.test.ts"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.32",

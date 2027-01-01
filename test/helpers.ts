@@ -25,13 +25,16 @@ export async function startServer(settings: Headers = {}) {
     BETTER_AUTH_URL: SITE,
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
+    TEST_LOGIN_PASSWORD: "",
     ...settings,
   });
 
   // Loaded here because these files read the settings above.
   const { createApp } = await import("../src/app.js");
   const { client, connectDatabase, db } = await import("../src/db.js");
+  const { createIndexes } = await import("../src/collections.js");
   await connectDatabase();
+  await createIndexes();
 
   const server = await new Promise<Server>((ready) => {
     const listening = createApp().listen(0, "127.0.0.1", () => ready(listening));

@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { SITE, startServer, type Person, type TestServer } from "./helpers.js";
 
-// A private route that makes a change, to test `requireUser` on its own.
+// A private route that makes a change, to test these checks on their own.
 let app: TestServer;
 let server: Server;
 let address: string;
@@ -16,9 +16,9 @@ before(async () => {
 
   const { default: express } = await import("express");
   const { handleError } = await import("../src/errors.js");
-  const { requireUser } = await import("../src/require-user.js");
+  const { requireOwnSite, requireUser } = await import("../src/require-user.js");
   const routes = express();
-  routes.post("/change", requireUser, (req, res) => {
+  routes.post("/change", requireOwnSite, requireUser, (req, res) => {
     res.json({ email: req.user?.email });
   });
   routes.use(handleError);

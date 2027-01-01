@@ -1,6 +1,6 @@
 # StudioSpace server
 
-The server for StudioSpace: accounts today, studios and bookings next. It uses Express, MongoDB, Better Auth and TypeScript.
+The server for StudioSpace: accounts and studios today, bookings next. It uses Express, MongoDB, Better Auth and TypeScript.
 
 The website is a separate project, in the `client` folder next to this one. Its `product.md` and `security.md` describe what this server must do.
 
@@ -31,13 +31,18 @@ To check the connection, open http://localhost:3000/api/health. It should say `"
 
 The first `npm run db` downloads MongoDB, so it takes longer.
 
+**Add sample data:** choose a password for the test account, put it in `.env` as `TEST_LOGIN_PASSWORD`, then run `npm run seed`. It adds 12 sample hosts, 14 studios with reviews, and the test login `demo@studiospace.app`. Running it again puts the sample data and the test account back as they were. It leaves everyone else's data alone.
+
+The seed refuses to run on the live site. It also refuses an online database, unless you say it is a new one with `npm run seed -- --new-online-database` and nobody has added studios or bookings there yet.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `npm run db` | Starts the local database |
 | `npm run dev` | Starts the server and restarts it when you save a file |
-| `npm test` | Tests login and permissions, using a separate throwaway database |
+| `npm run seed` | Adds the sample data and the test login. Safe to run again |
+| `npm test` | Tests logins, permissions and studios, using a separate throwaway database |
 | `npm run typecheck` | Looks for type errors |
 | `npm run build`, then `npm start` | Builds and runs the live version |
 
@@ -57,8 +62,14 @@ The first `npm run db` downloads MongoDB, so it takes longer.
 | `GET /api/settings` | Everyone | Says which optional parts are on, such as Google login |
 | `/api/auth/*` | Everyone | Register, log in, log out, edit your profile. Run by Better Auth |
 | `GET /api/me` | Signed in | Returns the signed-in user. An example of a private route |
+| `POST /api/test-login` | Everyone | Logs in to the test account. Off when `TEST_LOGIN_PASSWORD` is empty |
+| `GET /api/studios` | Everyone | Active studios. Accepts `search`, `location`, `category`, `maxPrice`, `minCapacity`, `minRating`, `amenities`, `date`, `sort`, `limit` and `page` |
+| `GET /api/studios/:id` | Everyone | One studio with its host and reviews. Drafts and archived studios are only for their owner |
+| `GET /api/studios/mine` | Signed in | Your own studios |
+| `POST /api/studios` | Signed in | Adds a studio |
+| `PATCH`, `DELETE /api/studios/:id` | Owner | Changes or deletes it. Deleting is blocked while there are upcoming confirmed bookings |
 
-Studios, bookings, favourites and photo upload aren't built yet.
+Bookings, favourites and photo upload aren't built yet.
 
 ## Where things are
 
@@ -69,6 +80,11 @@ Studios, bookings, favourites and photo upload aren't built yet.
 | `src/auth.ts` | Login and cookies |
 | `src/account-rules.ts` | The rules for passwords, names, bios and profile photos |
 | `src/images.ts` | The websites photos may come from |
+| `src/studios.ts` | The studio routes |
+| `src/studio-rules.ts` | What a studio may contain, and the search options |
+| `src/schedule.ts` | Opening hours and free times, in Dhaka time |
+| `src/collections.ts` | What is saved in each collection, and its indexes |
+| `src/validate.ts` | Checks what people send |
 | `src/require-user.ts` | Put it before a private route. Answers `401` when nobody is signed in |
 | `src/errors.ts` | Turns errors into clear answers |
 | `src/db.ts` | The database connection |

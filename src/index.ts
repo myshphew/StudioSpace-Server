@@ -1,9 +1,11 @@
 import { createApp } from "./app.js";
+import { createIndexes } from "./collections.js";
 import { client, connectDatabase } from "./db.js";
 import { env } from "./env.js";
 
 try {
   await connectDatabase();
+  await createIndexes();
 } catch (error) {
   console.error(
     "Couldn't reach the database. Is `npm run db` running, and is MONGODB_URI right?",

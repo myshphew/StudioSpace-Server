@@ -5,6 +5,8 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Problems with single form fields, by field name. */
+    readonly fields?: Record<string, string>,
   ) {
     super(message);
   }
@@ -17,7 +19,7 @@ export const notFound: RequestHandler = (_req, res) => {
 export const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
   if (error instanceof HttpError) {
-    res.status(error.status).json({ error: error.message });
+    res.status(error.status).json({ error: error.message, fields: error.fields });
     return;
   }
   // Express's own errors, such as broken JSON or a request that is too large.
