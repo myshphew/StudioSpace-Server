@@ -171,6 +171,7 @@ test("the list can be searched, filtered, sorted and limited", async () => {
   assert.deepEqual(await names("?sort=newest&limit=1"), ["Dear Film (big)"]);
   assert.deepEqual(await names("?sort=recommended&limit=1"), ["Dear Film (big)"]);
   assert.deepEqual(await names("?category=podcast"), ["Cheap Podcast"]);
+  assert.deepEqual(await names("?category=garage"), []);
   assert.deepEqual(await names("?search=photo middle"), ["Middle Photo"]);
   assert.deepEqual(await names("?search=(big)"), ["Dear Film (big)"]);
   assert.deepEqual(await names("?search=.*"), []);
@@ -184,7 +185,7 @@ test("the list can be searched, filtered, sorted and limited", async () => {
   const second = await list("?sort=price-asc&limit=2&page=2");
   assert.deepEqual([second.total, second.pages, second.studios.length], [3, 2, 1]);
 
-  for (const bad of ["?category=garage", "?sort=best", "?limit=0", "?limit=500", "?maxPrice=x", "?date=2027-13-01", "?category[$ne]=x&category=film&category=art"]) {
+  for (const bad of ["?category=Garage!", "?sort=best", "?limit=0", "?limit=500", "?maxPrice=x", "?date=2027-13-01", "?category[$ne]=x&category=film&category=art"]) {
     assert.equal((await server.send("GET", `/api/studios${bad}`)).status, 400, bad);
   }
   for (const { id } of made) await host.delete(`/api/studios/${id}`);

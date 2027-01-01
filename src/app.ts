@@ -7,6 +7,7 @@ import { db } from "./db.js";
 import { env } from "./env.js";
 import { handleError, notFound } from "./errors.js";
 import { favoritesRouter } from "./favorites.js";
+import { listsRouter } from "./lists.js";
 import { messagesRouter } from "./messages.js";
 import { requireOwnSite, requireUser } from "./require-user.js";
 import { studiosRouter } from "./studios.js";
@@ -55,6 +56,7 @@ export function createApp() {
     res.json({ user: req.user });
   });
 
+  app.use("/api/lists", listsRouter);
   app.use("/api/studios", studiosRouter);
   app.use("/api/bookings", bookingsRouter);
   app.use("/api/favorites", favoritesRouter);

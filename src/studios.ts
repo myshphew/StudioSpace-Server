@@ -5,6 +5,7 @@ import { busyFrom } from "./bookings.js";
 import { client } from "./db.js";
 import { HttpError } from "./errors.js";
 import { limitUse } from "./limits.js";
+import { checkCategory } from "./lists.js";
 import type { Sort } from "./options.js";
 import { findUser, requireUser } from "./require-user.js";
 import { addDays, freeStarts, nowInDhaka, weekdayOf, type Moment, type TimeRange } from "./schedule.js";
@@ -222,6 +223,7 @@ studiosRouter.get("/:id", async (req, res) => {
 
 studiosRouter.post("/", requireUser, async (req, res) => {
   const details = check(studioDetails, req.body ?? {});
+  await checkCategory(details.category);
   await limitUse(`studios:${req.user!.id}`, 60, 60);
   const now = new Date();
   const studio: Studio = {
@@ -246,6 +248,7 @@ studiosRouter.patch("/:id", requireUser, async (req, res) => {
   // Check the whole studio as it will be, so a change can't leave it half finished.
   const before = Object.fromEntries(STUDIO_FIELDS.map((field) => [field, studio[field]]));
   const details = check(studioDetails, { ...before, ...req.body });
+  if (details.category !== studio.category) await checkCategory(details.category);
   const changed = Object.fromEntries(
     STUDIO_FIELDS.filter((field) => field in (req.body ?? {})).map((f) => [f, details[f]]),
   );

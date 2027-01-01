@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { IMAGE_HOST_MESSAGE, isAllowedImage } from "./images.js";
-import { CANCELLATION_POLICIES, CATEGORIES, SORTS, STUDIO_STATUSES } from "./options.js";
+import { CANCELLATION_POLICIES, SORTS, STUDIO_STATUSES } from "./options.js";
 import { minutesOf } from "./schedule.js";
 
 const text = (name: string, max: number) =>
@@ -24,13 +24,18 @@ const day = z
   .refine((hours) => hours.open < hours.close, "Opening time must come before closing time.")
   .nullable();
 
+/** Looks like a category. Whether it exists is checked in the database, see lists.ts. */
+const category = z
+  .string("Choose a category from the list.")
+  .regex(/^[a-z0-9-]{1,40}$/, "Choose a category from the list.");
+
 /** Everything a host may set. Unknown fields are refused, so nobody can set an owner or rating. */
 const studioDetails = z
   .strictObject({
     name: text("The studio name", 100).min(2, "The studio name needs at least 2 characters."),
     tagline: text("The tagline", 160),
     description: text("The description", 5_000),
-    category: z.enum(CATEGORIES, "Choose a category from the list."),
+    category,
     city: text("The city", 60).min(2, "Add the city."),
     area: text("The area", 60),
     address: text("The address", 200),
@@ -95,7 +100,7 @@ export const studioSearch = z
     z.object({
       search: z.string().trim().max(100).optional(),
       location: z.string().trim().max(100).optional(),
-      category: z.enum(CATEGORIES, "Choose a category from the list.").optional(),
+      category: category.optional(),
       maxPrice: number(1_000_000).optional(),
       minCapacity: number(1_000).optional(),
       minRating: number(5).optional(),
