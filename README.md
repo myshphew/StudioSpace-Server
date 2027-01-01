@@ -89,6 +89,7 @@ Bookings, favourites and photo upload aren't built yet.
 | `src/errors.ts` | Turns errors into clear answers |
 | `src/db.ts` | The database connection |
 | `src/env.ts` | Checks the settings |
+| `server.js` | Starts the built server on Vercel. Not used anywhere else |
 
 ## Before going live
 
