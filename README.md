@@ -77,6 +77,7 @@ The seed refuses to run on the live site. It also refuses an online database, un
 | `GET /api/bookings/requests` | Signed in | Bookings of your studios |
 | `PATCH /api/bookings/:id/confirm` or `/decline` | Host | Answers a request |
 | `PATCH /api/bookings/:id/cancel` | Creator | Cancels a booking that hasn't started |
+| `GET /api/bookings/:id/invoice` | Creator or host | The PDF invoice of a confirmed booking |
 | `GET /api/favorites` | Signed in | Your saved studios |
 | `PUT` or `DELETE /api/favorites/:id` | Signed in | Saves a studio, or removes it from your list |
 | `POST /api/contact` | Everyone | Saves a message from the contact form |
@@ -101,6 +102,7 @@ Messages and newsletter addresses are saved in the `messages` and `subscribers` 
 | `src/studio-rules.ts` | What a studio may contain, and the search options |
 | `src/bookings.ts` | The booking routes and the double-booking check |
 | `src/booking-rules.ts` | What a request may contain, and when a booking counts as expired or completed |
+| `src/invoice.ts` | The PDF invoice. Its fonts are in `fonts` |
 | `src/favorites.ts` | Saved studios |
 | `src/messages.ts` | The contact and newsletter forms |
 | `src/limits.ts` | Request limits |
@@ -123,7 +125,7 @@ Counted in the database, so they also hold when the host runs several copies of 
 | Register | 10 in 10 minutes per visitor |
 | Test login | 30 an hour per visitor |
 | Booking requests | 30 an hour per person |
-| New studios, photo uploads | 60 an hour each, per person |
+| New studios, photo uploads, invoices | 60 an hour each, per person |
 | Contact form | 5 an hour per visitor |
 | Newsletter | 10 an hour per visitor |
 | Contact and newsletter together from everyone | 500 a day each |

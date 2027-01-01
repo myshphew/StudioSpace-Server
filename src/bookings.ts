@@ -5,6 +5,7 @@ import { bookingRequest, hasStarted, shownStatus } from "./booking-rules.js";
 import { accounts, bookings, studios, type Booking, type Studio } from "./collections.js";
 import { client } from "./db.js";
 import { HttpError } from "./errors.js";
+import { makeInvoice } from "./invoice.js";
 import { limitUse } from "./limits.js";
 import { requireUser } from "./require-user.js";
 import {
@@ -275,6 +276,37 @@ bookingsRouter.patch("/:id/cancel", async (req, res) => {
   );
   if (!booking) throw new HttpError(409, "This booking can't be cancelled any more.");
   res.json({ booking: show(booking, now) });
+});
+
+/** A PDF for the creator and the host of a confirmed booking, also after the session. */
+bookingsRouter.get("/:id/invoice", async (req, res) => {
+  const user = req.user!;
+  const booking = await bookings.findOne({
+    _id: toId(req.params.id, NO_BOOKING),
+    $or: [{ creatorId: user.id }, { hostId: user.id }],
+  });
+  if (!booking) throw new HttpError(404, NO_BOOKING);
+  if (booking.status !== "confirmed") {
+    throw new HttpError(409, "Only confirmed bookings have an invoice.");
+  }
+  await limitUse(`invoices:${user.id}`, 60, 60);
+
+  const [studio, host] = await Promise.all([
+    studios.findOne({ _id: booking.studioId }, { projection: { address: 1 } }),
+    accounts.findOne({ _id: new ObjectId(booking.hostId) }, { projection: { name: 1, email: 1 } }),
+  ]);
+  const pdf = await makeInvoice(booking, {
+    hostName: host?.name ?? null,
+    hostEmail: host?.email ?? null,
+    address: studio?.address || null,
+  });
+  res
+    .set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="StudioSpace-${booking.reference}.pdf"`,
+      "Cache-Control": "private, no-store",
+    })
+    .send(pdf);
 });
 
 /** Used by the studio page: the busy times, without saying who booked them. */
