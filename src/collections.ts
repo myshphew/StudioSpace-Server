@@ -93,6 +93,27 @@ export interface Message {
   createdAt: Date;
 }
 
+/** A kind of studio. Its id is also what studios and web addresses use, such as `podcast`. */
+export interface Category {
+  _id: string;
+  label: string;
+  blurb: string;
+  image: string;
+  imageAlt: string;
+  /** Suggestions for hosts. They can add their own too. */
+  equipment: string[];
+  /** Photos a host may use before having their own. */
+  samplePhotos: string[];
+  /** Lists are shown from low to high. */
+  position: number;
+}
+
+/** Something a studio can offer, such as parking. The name is the id. */
+export interface Amenity {
+  _id: string;
+  position: number;
+}
+
 /** How often something was used lately. See limits.ts. */
 export interface Limit {
   _id: string;
@@ -107,6 +128,8 @@ export const bookings = db.collection<Booking>("bookings");
 export const favorites = db.collection<Favorite>("favorites");
 export const subscribers = db.collection<Subscriber>("subscribers");
 export const messages = db.collection<Message>("messages");
+export const categories = db.collection<Category>("categories");
+export const amenities = db.collection<Amenity>("amenities");
 export const limits = db.collection<Limit>("limits");
 
 /** Runs at every start. Better Auth makes the indexes for its own collections. */

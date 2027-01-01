@@ -9,6 +9,7 @@ import {
   type Studio,
 } from "../../src/collections.js";
 import { client, db } from "../../src/db.js";
+import { fillLists } from "../../src/lists.js";
 import type { StudioDetails } from "../../src/studio-rules.js";
 import { TEST_LOGIN_EMAIL } from "../../src/test-login.js";
 import { saveSampleBookings } from "./bookings.js";
@@ -143,6 +144,7 @@ async function removeExtraStudios(ownerId: string, keep: ObjectId[]) {
 export async function seed(testPassword: string) {
   await client.connect();
   await createIndexes();
+  await fillLists();
 
   for (const [i, { host, studio, reviews: about }] of SAMPLE_STUDIOS.entries()) {
     const _id = HOST_IDS[i]!;
