@@ -2,7 +2,18 @@
 
 The server for StudioSpace: accounts, studios, photos, bookings, saved studios and messages. It uses Express, MongoDB, Better Auth and TypeScript.
 
-The website is a separate project, in the `client` folder next to this one. Its `product.md` and `security.md` describe what this server must do.
+- **Live server:** not online yet. Add the link here.
+- **Website:** [StudioSpace-Client](https://github.com/myshphew/StudioSpace-Client), a separate project. Its `product.md` and `security.md` describe what this server must do
+
+## Features
+
+- Login with email or Google, kept in cookies that scripts can't read, with a JWT
+- Studios with search, filters and sorting. Only owners can change them
+- Bookings that the host confirms, where two people can never get the same time
+- Saved studios, photo upload, PDF invoices, and the contact and newsletter forms
+- Checks on everything people send, and request limits
+
+**Built with** Express 5, MongoDB, Better Auth, Zod, Helmet, PDFKit and TypeScript.
 
 ## Run it on your computer
 
@@ -33,7 +44,7 @@ The first `npm run db` downloads MongoDB, so it takes longer.
 
 **Add sample data:** choose a password for the test account, put it in `.env` as `TEST_LOGIN_PASSWORD`, then run `npm run seed`. It adds 12 sample hosts, 14 studios with reviews, and the test login `demo@studiospace.app`. Running it again puts the sample data and the test account back as they were. It leaves everyone else's data alone.
 
-The seed refuses to run on the live site. It also refuses an online database, unless you say it is a new one with `npm run seed -- --new-online-database` and nobody has added studios or bookings there yet.
+The seed refuses to run on the live site. It also refuses an online database, unless you say it is a new one and nobody has added studios or bookings there yet. See [Put it online](#put-it-online).
 
 ## Commands
 
@@ -50,13 +61,13 @@ The seed refuses to run on the live site. It also refuses an online database, un
 
 [.env.example](.env.example) lists and explains every setting. The server won't start if one is missing or wrong, and it tells you which.
 
-**Use MongoDB Atlas:** paste its connection string into `MONGODB_URI`. You no longer need `npm run db`.
+**Use MongoDB Atlas:** paste its connection string into `MONGODB_URI`. You no longer need `npm run db`. Keep the live site's database apart from the one you try things out on.
 
 **Turn on Google login:** create a login client in the Google Cloud console, add `http://localhost:3000/api/auth/callback/google` as a redirect address, and fill in both `GOOGLE_` settings. The live site needs its own redirect address too.
 
 **Turn on photo upload:** get a free key at [api.imgbb.com](https://api.imgbb.com) and fill in `IMGBB_API_KEY`. Without it, the site says upload is off and people can still add photos by link.
 
-## What works now
+## Routes
 
 | Address | Who | What it does |
 | --- | --- | --- |
@@ -132,4 +143,63 @@ Counted in the database, so they also hold when the host runs several copies of 
 
 The per-visitor limits for login and register only run on the live site, where `NODE_ENV` is `production`.
 
-**Set `TRUST_PROXY` on the live site.** A request passes through the website's host and the server's host first. Without the right number, all visitors count as one person. Start with `1` and open `/api/my-address` on the live website. It should show the same address as a "what is my IP" page. If it doesn't, add one and try again. Use the lowest number that works, because a higher one lets people fake their address.
+## Put it online
+
+The site and the server need each other's address, so follow this order.
+
+**1. Database, on [MongoDB Atlas](https://www.mongodb.com/atlas)**
+
+1. Make a free cluster and a database user with a long password. Give it access to one database only.
+2. Under Network Access, allow your server's addresses. Render lists them on the service's page. Vercel has no fixed ones, so it needs `0.0.0.0/0`, which makes the long password matter even more.
+3. Copy the connection string and put the database name after the address: `mongodb+srv://…mongodb.net/studiospace`.
+
+**2. This server, on [Render](https://render.com)**
+
+1. Make a new Web Service from this repository.
+2. Build command: `npm ci --include=dev && npm run build`. Start command: `npm start`. Health check path: `/api/health`.
+3. Add the settings below, and deploy.
+
+| Setting | Live value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `MONGODB_URI` | The connection string from step 1 |
+| `BETTER_AUTH_SECRET` | A new one, not the one from your computer |
+| `BETTER_AUTH_URL` | The **website's** address. Until you know it, use `https://example.com` and change it in step 4 |
+| `TRUST_PROXY` | `1` to start with. See step 5 |
+| `TEST_LOGIN_PASSWORD` | The test account's password. Use it nowhere else |
+| `IMGBB_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Without them, those parts are off and the site says so |
+| `MONGOMS_DISABLE_POSTINSTALL` | `1`, so the build skips the test database |
+
+On Render's free plan, the server goes to sleep when nobody visits, and the next visitor waits up to a minute. Vercel works too: import this repository and add the same settings. `server.js` is there for that.
+
+**3. The website, on [Vercel](https://vercel.com)**
+
+Import the website's repository. Set `API_ORIGIN` to the server's address and `NEXT_PUBLIC_SITE_URL` to the website's own, both without a slash at the end. Deploy.
+
+**4. Connect them**
+
+1. Change `BETTER_AUTH_URL` on the server to the website's address, and deploy the server again.
+2. For Google login, add `https://<your-site>/api/auth/callback/google` as a redirect address in the Google Cloud console.
+3. Open `https://<your-site>/api/health`. It should say `"database":"connected"`.
+
+**5. Set `TRUST_PROXY`**
+
+A request passes through the website's host and the server's host first. Without the right number, all visitors count as one person, and the request limits lock everyone out together. Open `/api/my-address` on the live website. It should show the same address as a "what is my IP" page. If it doesn't, add one and try again.
+
+Use the lowest number that works, because a higher one lets people fake their address. This must **not** show `1.2.3.4`:
+
+```bash
+curl -H "X-Forwarded-For: 1.2.3.4" https://<your-site>/api/my-address
+```
+
+Someone who skips the website and calls the server's own address may still fake theirs. The limits per account and per day don't depend on it.
+
+**6. Add the sample data, once**
+
+On your computer, put the live connection string and the live test password in a copy of `.env`, for example `.env.live`. Git ignores it. Then run:
+
+```bash
+npx tsx --env-file=.env.live scripts/seed.ts --new-online-database
+```
+
+It stops if people have already added studios or bookings. `BETTER_AUTH_URL` in that file must stay `http://localhost:3000`, because the seed refuses to run for a live site.
