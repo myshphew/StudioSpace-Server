@@ -31,7 +31,9 @@ export async function startServer(settings: Headers = {}) {
   // Loaded here because these files read the settings above.
   const { createApp } = await import("../src/app.js");
   const { client, connectDatabase, db } = await import("../src/db.js");
+  const { createIndexes } = await import("../src/collections.js");
   await connectDatabase();
+  await createIndexes();
 
   const server = await new Promise<Server>((ready) => {
     const listening = createApp().listen(0, "127.0.0.1", () => ready(listening));

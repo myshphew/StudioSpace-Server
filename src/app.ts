@@ -4,7 +4,8 @@ import helmet from "helmet";
 import { auth, googleLogin } from "./auth.js";
 import { db } from "./db.js";
 import { handleError, notFound } from "./errors.js";
-import { requireUser } from "./require-user.js";
+import { requireOwnSite, requireUser } from "./require-user.js";
+import { studiosRouter } from "./studios.js";
 
 export function createApp() {
   const app = express();
@@ -12,6 +13,7 @@ export function createApp() {
 
   // Better Auth reads the request itself, so it must come before express.json().
   app.all("/api/auth/*splat", toNodeHandler(auth));
+  app.use(requireOwnSite);
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", async (_req, res) => {
@@ -33,7 +35,7 @@ export function createApp() {
     res.json({ user: req.user });
   });
 
-  // Studios and bookings go here.
+  app.use("/api/studios", studiosRouter);
 
   app.use(notFound);
   app.use(handleError);
