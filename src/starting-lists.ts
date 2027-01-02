@@ -34,8 +34,8 @@ export const STARTING_CATEGORIES: Omit<Category, "position">[] = [
     _id: "film",
     label: "Film & Video",
     blurb: "Room to bring stories to life.",
-    image: photo("1485846234645-a62644f84728"),
-    imageAlt: "Film clapperboard held up on an outdoor set",
+    image: photo("1664817550935-79d3b6255a82"),
+    imageAlt: "Film set with two lights, a white armchair and a plant",
     equipment: [
       "Cinema camera rig",
       "Lighting kit",
@@ -56,8 +56,8 @@ export const STARTING_CATEGORIES: Omit<Category, "position">[] = [
     _id: "podcast",
     label: "Podcast Room",
     blurb: "Find your voice, and a place to share it.",
-    image: photo("1590602847861-f357a9332bbc"),
-    imageAlt: "Podcast microphone on a boom arm against a dark background",
+    image: photo("1782274265689-4f10a91d4abb"),
+    imageAlt: "Podcast room with two microphones on a wooden table",
     equipment: [
       "Broadcast microphones",
       "Boom arms",
@@ -100,8 +100,8 @@ export const STARTING_CATEGORIES: Omit<Category, "position">[] = [
     _id: "art",
     label: "Art & Creative Space",
     blurb: "Room to experiment, explore and create.",
-    image: photo("1520333789090-1afc82db536a"),
-    imageAlt: "Artist working at a table with brushes and paints",
+    image: photo("1792802143071-ee002193315d"),
+    imageAlt: "Two paintings on easels beside a tall window",
     equipment: [
       "Work tables",
       "Easels",
